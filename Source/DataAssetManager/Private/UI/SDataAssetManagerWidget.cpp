@@ -23,6 +23,7 @@
 #include "SMetaDataView.h"
 #include "UObject/ObjectSaveContext.h"
 #include "UObject/SavePackage.h"
+#include "UObject/Package.h"
 #include "AssetManagerEditorModule.h"
 #include "ContentBrowserModule.h"
 #include "DeveloperSettings/DataAssetManagerSettings.h"
@@ -123,7 +124,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 				.HAlign(HAlign_Right)
 				.AutoWidth()
 				.Padding(4.0f, 0.0f, 0.0f, 0.0f)
-				[
+				[	
 					SAssignNew(AssetManagerWidgets.ComboButton, SComboButton)
 					.ComboButtonStyle(&FAppStyle::Get().GetWidgetStyle<FComboButtonStyle>("SimpleComboButtonWithIcon"))
 					.ForegroundColor(FSlateColor::UseStyle())
@@ -156,9 +157,9 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 				.AutoWidth()
 				[
 					SNew(STextBlock)
-					.Text_Lambda([this]()
-						{
-							return GetSelectedTextBlockInfo();
+					.Text_Lambda([this]() 
+						{ 
+							return GetSelectedTextBlockInfo(); 
 						})
 				]
 			]
@@ -177,7 +178,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 					SNew(SBorder)
 					.BorderImage(FAppStyle::GetBrush("DetailsView.CategoryTop"))
 					.Padding(FMargin(8.0f, 4.0f))
-					.Visibility_Lambda([this]()
+					.Visibility_Lambda([this]() 
 						{
 							return GetAssetListSelectedItem().Num() > 1 ? EVisibility::Visible : EVisibility::Collapsed;
 						})
@@ -188,7 +189,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 						.VAlign(VAlign_Center)
 						[
 							SNew(STextBlock)
-							.Text_Lambda([this]()
+							.Text_Lambda([this]() 
 								{
 									return FText::Format(
 									LOCTEXT("BulkEditSelectionLabel", "Bulk Edit: {0} assets"),
@@ -205,7 +206,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 							.ContentPadding(FMargin(4.0f, 2.0f))
 							.ToolTipText(LOCTEXT("OpenPropertyMatrixTooltip", "Open selected Data Assets in Property Matrix"))
 							.IsEnabled(this, &SDataAssetManagerWidget::CanOpenSelectedAssetsInPropertyEditor)
-							.OnClicked_Lambda([this]()
+							.OnClicked_Lambda([this]() 
 								{
 									OpenSelectionInPropertyMatrix();
 									return FReply::Handled();
@@ -248,7 +249,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 				.Text(FText::FromString(TEXT("Select DataAsset")))
 				.Font(BigFont)
 				.ColorAndOpacity(FLinearColor::White)
-				.Visibility_Lambda([this]()
+				.Visibility_Lambda([this]() 
 					{
 						return IsDetailsViewEmpty()
 						? EVisibility::Visible
@@ -262,7 +263,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 	ToolbarButtonsSection->AddSlot()
 		.AutoWidth()
 		.HAlign(HAlign_Center)
-		[
+		[	
 			SNew(SButton)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
@@ -370,6 +371,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 		];
 
 	SelectFirstAssetIfAvailable();
+	PackageDirtyStateChangedHandle = UPackage::PackageDirtyStateChangedEvent.AddSP(this, &SDataAssetManagerWidget::OnPackageDirtyStateChanged);
 #pragma endregion Slate
 }
 
@@ -385,7 +387,36 @@ void SDataAssetManagerWidget::SelectFirstAssetIfAvailable()
 
 SDataAssetManagerWidget::~SDataAssetManagerWidget()
 {
+	UPackage::PackageDirtyStateChangedEvent.Remove(PackageDirtyStateChangedHandle);
 	RegistrySubscription.Reset();
+}
+
+void SDataAssetManagerWidget::OnPackageDirtyStateChanged(UPackage* Package)
+{
+	if (!Package || !AssetManagerData.bShowModifiedOnly || bModifiedFilterRefreshPending)
+	{
+		return;
+	}
+	const FName PackageName = Package->GetFName();
+	const bool bInScanScope = AssetManagerData.DataAssets.ContainsByPredicate([PackageName](const TSharedPtr<FAssetData>& Asset)
+	{
+		return Asset.IsValid() && Asset->PackageName == PackageName;
+	});
+	if (bInScanScope)
+	{
+		bModifiedFilterRefreshPending = true;
+		RegisterActiveTimer(0.0f, FWidgetActiveTimerDelegate::CreateSP(this, &SDataAssetManagerWidget::RefreshModifiedFilter));
+	}
+}
+
+EActiveTimerReturnType SDataAssetManagerWidget::RefreshModifiedFilter(double CurrentTime, float DeltaTime)
+{
+	bModifiedFilterRefreshPending = false;
+	if (AssetManagerData.bShowModifiedOnly)
+	{
+		UpdateFilteredAssetList();
+	}
+	return EActiveTimerReturnType::Stop;
 }
 
 void SDataAssetManagerWidget::CreateNewDataAsset()
@@ -393,19 +424,23 @@ void SDataAssetManagerWidget::CreateNewDataAsset()
 	FDataAssetCreationWindow::Show();
 }
 
-/* clang-format on */
-
 void SDataAssetManagerWidget::OpenSelectedDataAssetInEditor()
 {
-	const UObject* AssetObject = AssetManagerData.SelectedAsset->GetAsset();
-	if (!IsValid(AssetObject))
+	if (!AssetManagerData.SelectedAsset.IsValid() || !IsValid(GEditor))
 	{
-		UE_LOG(SDataAssetManagerWidgetLog, Warning, TEXT("Selected Asset Object is not valid "));
 		return;
 	}
 
-	const UDataAsset* DataAsset = CastChecked<UDataAsset>(AssetObject);
-	GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(DataAsset);
+	UDataAsset* DataAsset = Cast<UDataAsset>(AssetManagerData.SelectedAsset->GetAsset());
+	if (!IsValid(DataAsset))
+	{
+		return;
+	}
+
+	if (UAssetEditorSubsystem* AssetEditor = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
+	{
+		AssetEditor->OpenEditorForAsset(DataAsset);
+	}
 }
 
 void SDataAssetManagerWidget::ToggleDataAssetListVisibility()
@@ -684,7 +719,8 @@ void SDataAssetManagerWidget::SubscribeToAssetRegistryEvent()
 	RegistrySubscription = MakeUnique<FDataAssetRegistrySubscription>(
 		[this](const FAssetData& Asset) { OnAssetAdded(Asset); },
 		[this](const FAssetData& Asset) { OnAssetRemoved(Asset); },
-		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); });
+		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); },
+		[this]() { RefreshAssetList(); });
 }
 
 void SDataAssetManagerWidget::InitializeTextFontInfo()
@@ -712,6 +748,7 @@ FDetailsViewArgs SDataAssetManagerWidget::CreateDetailsViewArgs() const
 	Args.bShowOptions = true;
 	Args.bShowPropertyMatrixButton = false;
 	Args.bShowDifferingPropertiesOption = true;
+
 	return Args;
 }
 
@@ -1115,10 +1152,14 @@ void SDataAssetManagerWidget::AddColumnToHeader(TSharedPtr<SHeaderRow> InHeaderR
 			.DefaultLabel(FText::FromString(Label))
 			.FillWidth(FillWidth)
 			.HeaderContent()
-				[SNew(SBorder)
-						.BorderBackgroundColor(FSlateColor(FColor::Transparent))
-						.OnMouseButtonDown(this, &SDataAssetManagerWidget::ColumnButtonClicked)
-							[SNew(STextBlock).Text(FText::FromString(Label))]]);
+			[
+				SNew(SBorder)
+				.BorderBackgroundColor(FSlateColor(FColor::Transparent))
+				.OnMouseButtonDown(this, &SDataAssetManagerWidget::ColumnButtonClicked)
+				[
+					SNew(STextBlock).Text(FText::FromString(Label))
+				]
+			]);
 }
 
 const FSlateBrush* SDataAssetManagerWidget::GetRevisionControlColumnIconBadge() const
@@ -1461,10 +1502,14 @@ void SDataAssetManagerWidget::ShowAssetMetaData()
 						.SupportsMinimize(false)
 						.MinWidth(DataAssetManager::MetaDataWindowWidth)
 						.MinHeight(DataAssetManager::MetaDataWindowHeight)
-							[SNew(SBorder)
-									.Padding(4.f)
-									.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
-										[SNew(SMetaDataView, *TagValues)]];
+						[
+							SNew(SBorder)
+							.Padding(4.f)
+							.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
+							[
+								SNew(SMetaDataView, *TagValues)
+							]
+						];
 
 				FSlateApplication::Get().AddWindow(Window.ToSharedRef());
 			}
