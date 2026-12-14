@@ -6,7 +6,7 @@ When a project contains many Data Assets, opening them individually makes it har
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Compatibility:** this `5.8` branch targets Unreal Engine 5.8 on Windows. The release candidate was verified on UE 5.8.4; use the `5.5` branch for UE 5.5. Standalone distributions contain only the production editor module.
+**Engine versions:** use the [UE 5.5 branch](https://github.com/HexForgeDeveloper/DataAssetManager/tree/5.5) or [UE 5.8 branch](https://github.com/HexForgeDeveloper/DataAssetManager/tree/5.8) matching your Unreal Engine version on Windows. The UE 5.8 release candidate was verified on UE 5.8.4. Standalone distributions contain only the production editor module.
 
 ## Features
 
@@ -38,7 +38,7 @@ The packaged Win64 release was verified in a content-only project without rebuil
 
 ### Source distribution
 
-1. Close Unreal Editor and copy the complete folder containing `DataAssetManager.uplugin` to `<YourProject>/Plugins/DataAssetManager`.
+1. Select the repository branch matching your engine version (`5.5` or `5.8`), close Unreal Editor, and copy the complete folder containing `DataAssetManager.uplugin` to `<YourProject>/Plugins/DataAssetManager`.
 2. Generate project files and build your project's Editor target with an Unreal-compatible C++ toolchain.
 3. Open the project, enable **DataAssetManager** if needed, and open **Tools > Data Asset Manager**.
 
