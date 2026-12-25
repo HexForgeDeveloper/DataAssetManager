@@ -10,9 +10,11 @@ When a project contains many Data Assets, opening them individually makes it har
 
 ## Video presentation
 
-[![Watch the Data Asset Manager presentation on YouTube](https://i.ytimg.com/vi/xhYKheHX3Mo/hqdefault.jpg)](https://www.youtube.com/watch?v=xhYKheHX3Mo)
+<a href="https://www.youtube.com/watch?v=yNnhMzzqSr0">
+  <img src="https://i.ytimg.com/vi/yNnhMzzqSr0/maxresdefault.jpg" alt="Data Asset Manager — Unreal Engine 5 Plugin Showcase" width="100%">
+</a>
 
-[Watch on YouTube](https://www.youtube.com/watch?v=xhYKheHX3Mo)
+[Watch on YouTube](https://www.youtube.com/watch?v=yNnhMzzqSr0)
 
 ## Features
 
