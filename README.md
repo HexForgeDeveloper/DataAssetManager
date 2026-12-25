@@ -8,6 +8,12 @@ When a project contains many Data Assets, opening them individually makes it har
 
 **Engine versions:** use the [UE 5.5 branch](https://github.com/HexForgeDeveloper/DataAssetManager/tree/5.5) or [UE 5.8 branch](https://github.com/HexForgeDeveloper/DataAssetManager/tree/5.8) matching your Unreal Engine version on Windows. The UE 5.8 release candidate was verified on UE 5.8.4. Standalone distributions contain only the production editor module.
 
+## Video presentation
+
+[![Watch the Data Asset Manager presentation on YouTube](https://i.ytimg.com/vi/xhYKheHX3Mo/hqdefault.jpg)](https://www.youtube.com/watch?v=xhYKheHX3Mo)
+
+[Watch on YouTube](https://www.youtube.com/watch?v=xhYKheHX3Mo)
+
 ## Features
 
 - **Find the assets you need.** Search by asset name and combine class, project plugin, Modified Only and Invalid Only filters. Search does not inspect arbitrary property values.
